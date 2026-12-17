@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>การใช้โปรแกรม JHCIS สำหรับเภสัชกรประจำ รพ.สต.</title>
+<style>
+  :root {
+    --teal: #26534C;
+    --teal-dark: #1A3A35;
+    --teal-soft: #E9EFEA;
+    --emerald: #2E6F5E;
+    --emerald-soft: #E8F3EE;
+    --bg: #F6F1E7;
+    --card: #FFFDF8;
+    --ink: #1C1917;
+    --muted: #57534E;
+    --border: #1C1917;
+    --amber-bg: #FBF0D9;
+    --amber-bd: #C98A1C;
+    --amber-tx: #71450B;
+    --red-bg: #FAE4DE;
+    --red-bd: #C2512D;
+    --red-tx: #7C2D12;
+    --blue-bg: #EAEFE9;
+    --blue-bd: #26534C;
+    --blue-tx: #1A3A35;
+    --font: 'Sarabun', 'Noto Sans Thai', 'Tahoma', 'Segoe UI', system-ui, sans-serif;
+    --mono: 'Consolas', 'Cascadia Code', monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    font-family: var(--font);
+    background: #1F1D1A;
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .deck-shell { display: flex; flex-direction: column; height: 100vh; width: 100vw; overflow: hidden; }
+  .progress-track { height: 5px; background: #2D2A26; width: 100%; flex-shrink: 0; }
+  .progress-fill { height: 100%; background: #C98A1C; width: 8.33%; transition: width 0.25s ease; }
+
+  .stage { flex: 1; display: flex; align-items: center; justify-content: center; padding: 16px 24px; overflow: hidden; }
+
+  .slide {
+    display: none; width: 100%; max-width: 1240px; height: 100%; max-height: 750px;
+    background: var(--bg); border-radius: 8px;
+    border: 2px solid #1C1917;
+    box-shadow: 6px 6px 0 #11100E;
+    padding: 26px 36px 22px; flex-direction: column; overflow-y: auto;
+  }
+  .slide.active { display: flex; animation: fadeIn 0.16s ease-out; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Cover — Vintage Apothecary Editorial */
+  .slide.cover {
+    background: #26534C;
+    color: #F6F1E7; justify-content: center; padding: 48px 56px;
+  }
+  .cover-badge {
+    background: #C98A1C; border: 1.5px solid #1C1917;
+    color: #1C1917; padding: 5px 14px; border-radius: 4px; font-size: 14px; font-weight: 800;
+    letter-spacing: 0.04em; width: fit-content; margin-bottom: 18px;
+    box-shadow: 2px 2px 0 #1C1917;
+  }
+  .cover h1 { font-size: 42px; line-height: 1.25; margin: 0 0 14px; font-weight: 800; color: #FFFDF8; }
+  .cover .subtitle { font-size: 21px; color: #E5E0D5; margin: 0 0 28px; line-height: 1.5; border-left: 4px solid #C98A1C; padding-left: 14px; }
+  .cover-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .cover-box {
+    background: #1E433D; border: 1.5px solid #E5E0D5; border-radius: 6px; padding: 18px;
+    box-shadow: 3px 3px 0 #122B27;
+  }
+  .cover-box strong { display: block; font-size: 18.5px; color: #F5D08A; margin-bottom: 6px; }
+  .cover-box span { font-size: 15.5px; color: #F6F1E7; line-height: 1.45; }
+  .shortcut-bar { margin-top: 28px; display: flex; gap: 18px; flex-wrap: wrap; font-size: 14.5px; color: #D6D0C4; }
+  .kbd { background: #1A3A35; border: 1px solid #E5E0D5; border-radius: 4px; padding: 2px 8px; font-family: var(--mono); color: #FFFDF8; }
+
+  /* Header */
+  .slide-hdr {
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 2px solid #1C1917; padding-bottom: 10px; margin-bottom: 16px; flex-shrink: 0;
+  }
+  .slide-hdr-left { display: flex; align-items: center; gap: 12px; }
+  .pill {
+    background: var(--teal); color: #FFFDF8; border: 1.5px solid #1C1917;
+    font-size: 13px; font-weight: 800; padding: 3px 11px; border-radius: 4px; white-space: nowrap;
+  }
+  .pill.emerald { background: var(--emerald); }
+  .pill.amber { background: #C98A1C; color: #1C1917; }
+  .slide-hdr h2 { margin: 0; font-size: 26px; color: #1C1917; font-weight: 800; }
+  .slide-num-tag { font-size: 14.5px; font-weight: 800; color: var(--muted); font-family: var(--mono); }
+
+  /* UI Button Badges — Retro Mechanical Keycap Style */
+  .ui-btn {
+    display: inline-block; background: #FFFDF8;
+    color: #1C1917; border: 1.5px solid #1C1917;
+    border-radius: 5px; padding: 2px 9px; font-weight: 800; font-size: 14px;
+    box-shadow: 2px 2px 0 #1C1917; white-space: nowrap;
+  }
+  .ui-btn.primary { background: #26534C; color: #FFFDF8; }
+  .ui-btn.green { background: #2E6F5E; color: #FFFDF8; }
+  .ui-btn.red { background: #C2512D; color: #FFFDF8; }
+  .ui-menu {
+    display: inline-block; background: #F5E6C4; color: #1C1917;
+    border: 1.5px solid #1C1917; border-radius: 4px; padding: 2px 9px;
+    font-weight: 800; font-size: 14px;
+  }
+  .ui-key {
+    display: inline-block; background: #1C1917; color: #FFFFFF;
+    border-radius: 4px; padding: 1px 7px; font-size: 13.5px; font-weight: 700;
+  }
+
+  /* Grids & Cards */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .card {
+    background: var(--card); border: 1.5px solid #1C1917; border-radius: 6px;
+    padding: 16px 18px; box-shadow: 3px 3px 0 #1C1917;
+  }
+  .card h3 { margin: 0 0 10px; font-size: 19.5px; color: var(--teal); border-bottom: 1px dashed #CBD5E1; padding-bottom: 6px; }
+  .card ul, .card ol { margin: 6px 0 0; padding-left: 22px; }
+  .card li { font-size: 16.5px; line-height: 1.55; margin-bottom: 7px; }
+  .card p { font-size: 16.5px; line-height: 1.55; margin: 0 0 8px; }
+
+  /* Step Cards */
+  .step-row-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 16px; }
+  .step-row-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+  .step-box {
+    background: var(--card); border: 1.5px solid #1C1917; border-top: 5px solid var(--teal);
+    border-radius: 6px; padding: 13px; box-shadow: 3px 3px 0 #1C1917;
+  }
+  .step-num { font-size: 12.5px; font-weight: 800; color: #C2512D; font-family: var(--mono); margin-bottom: 4px; }
+  .step-box strong { display: block; font-size: 17px; margin-bottom: 6px; color: #1C1917; }
+  .step-box > span { font-size: 14.5px; color: var(--muted); line-height: 1.45; display: block; }
+
+  /* Callouts */
+  .callout { border-radius: 6px; padding: 12px 16px; font-size: 16px; line-height: 1.5; border: 1.5px solid #1C1917; border-left: 6px solid; margin-top: 12px; }
+  .callout.warn { background: var(--amber-bg); border-left-color: var(--amber-bd); color: var(--amber-tx); }
+  .callout.danger { background: var(--red-bg); border-left-color: var(--red-bd); color: var(--red-tx); }
+  .callout.info { background: var(--blue-bg); border-left-color: var(--blue-bd); color: var(--blue-tx); }
+  .callout.good { background: var(--emerald-soft); border-left-color: var(--emerald); color: #1A3A35; }
+
+  /* Compact Tables */
+  table { width: 100%; border-collapse: collapse; font-size: 15px; background: var(--card); border-radius: 6px; overflow: hidden; border: 1.5px solid #1C1917; }
+  th { background: var(--teal); color: #FFFDF8; text-align: left; padding: 8px 12px; font-weight: 700; border-bottom: 1.5px solid #1C1917; }
+  td { padding: 8px 12px; border-top: 1px solid #D6D0C4; line-height: 1.45; }
+  tr:nth-child(even) td { background: #F6F1E7; }
+
+  /* NED Badges */
+  .ned-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .ned-item { background: #F6F1E7; border: 1.5px solid #1C1917; border-radius: 5px; padding: 8px 10px; font-size: 14.5px; line-height: 1.35; }
+  .ned-code { display: inline-block; background: var(--teal); color: #FFFDF8; font-weight: 800; padding: 1px 7px; border-radius: 4px; margin-right: 6px; font-family: var(--mono); }
+
+  /* Tabs (Slide 11) */
+  .tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .tab-btn {
+    border: 1.5px solid #1C1917; background: var(--card); color: #1C1917;
+    padding: 8px 15px; border-radius: 5px; font-family: var(--font); font-size: 15px; font-weight: 800; cursor: pointer;
+    box-shadow: 2px 2px 0 #1C1917;
+  }
+  .tab-btn.active { background: var(--teal); color: #FFFDF8; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* Quiz (Slide 12) */
+  .quiz-card { background: var(--card); border: 1.5px solid #1C1917; border-radius: 6px; padding: 14px 18px; margin-bottom: 12px; box-shadow: 3px 3px 0 #1C1917; }
+  .quiz-q { font-weight: 800; font-size: 16.5px; color: #1C1917; margin-bottom: 9px; }
+  .quiz-opts { display: flex; gap: 10px; flex-wrap: wrap; }
+  .quiz-opt {
+    border: 1.5px solid #1C1917; background: #F6F1E7; padding: 7px 14px; border-radius: 5px;
+    font-family: var(--font); font-size: 15px; font-weight: 700; cursor: pointer;
+  }
+  .quiz-opt:hover { background: #F5E6C4; }
+  .quiz-opt.correct { background: #D1FAE5; border-color: #26534C; color: #1A3A35; }
+  .quiz-opt.wrong { background: #FAE4DE; border-color: #C2512D; color: #7C2D12; }
+  .quiz-fb { margin-top: 8px; font-size: 15px; padding: 7px 12px; border-radius: 5px; border: 1px solid #1C1917; display: none; }
+  .quiz-fb.show { display: block; }
+  .quiz-fb.ok { background: #E8F3EE; color: #1A3A35; }
+  .quiz-fb.no { background: #FAE4DE; color: #7C2D12; }
+
+  /* Control Bar */
+  .ctrl-bar {
+    height: 52px; background: #161412; border-top: 2px solid #2D2A26;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 24px; color: #E5E0D5; flex-shrink: 0;
+  }
+  .ctrl-group { display: flex; align-items: center; gap: 10px; }
+  .ctrl-btn {
+    background: #2D2A26; border: 1.5px solid #57534E; color: #FFFDF8;
+    padding: 6px 14px; border-radius: 5px; font-family: var(--font); font-size: 14px; font-weight: 700; cursor: pointer;
+  }
+  .ctrl-btn:hover { background: #3E3A35; border-color: #C98A1C; }
+  .ctrl-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .ctrl-counter { font-family: var(--mono); font-size: 14px; color: #C98A1C; min-width: 72px; text-align: center; font-weight: 700; }
+
+  /* Overview Modal */
+  .overview-modal { display: none; position: fixed; inset: 0; background: rgba(22, 20, 18, 0.94); z-index: 50; padding: 28px 36px; overflow-y: auto; }
+  .overview-modal.open { display: block; }
+  .overview-hdr { display: flex; justify-content: space-between; align-items: center; color: #F6F1E7; margin-bottom: 18px; }
+  .overview-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+  .ov-item { background: #2D2A26; border: 1.5px solid #57534E; border-radius: 6px; padding: 14px 16px; color: #FFFDF8; cursor: pointer; }
+  .ov-item:hover { border-color: #C98A1C; }
+  .ov-item.current { border-color: #F5D08A; background: #26534C; }
+  .ov-num { font-family: var(--mono); font-size: 12px; color: #F5D08A; margin-bottom: 4px; }
+  .ov-title { font-size: 16px; font-weight: 700; line-height: 1.4; }
+
+  @media print {
+    @page { size: A4 landscape; margin: 8mm; }
+    html, body { background: #fff; height: auto; overflow: visible; }
+    .deck-shell { height: auto; width: auto; overflow: visible; display: block; }
+    .progress-track, .ctrl-bar, .overview-modal { display: none !important; }
+    .stage { display: block; padding: 0; overflow: visible; }
+    .slide { display: flex !important; max-height: none; height: 188mm; box-shadow: none; border: 1.5px solid #1C1917; page-break-after: always; break-after: page; margin-bottom: 8mm; }
+    .tabs { display: none; }
+    .tab-panel { display: block !important; margin-bottom: 8px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="deck-shell">
+  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+  <main class="stage">
+
+    <!-- SLIDE 1: COVER -->
+    <section class="slide cover active" data-title="ปฐมนิเทศเภสัชกร: การใช้โปรแกรม JHCIS">
+      <div class="cover-badge">PCU / รพ.สต. PHARMACIST GUIDE</div>
+      <h1>การใช้โปรแกรม JHCIS สำหรับเภสัชกร<br/>งานบริการผู้ป่วย &amp; ระบบคลังยา-เวชภัณฑ์</h1>
+      <p class="subtitle">แนวทางปฏิบัติงานเภสัชกรรมปฐมภูมิในโปรแกรม JHCIS</p>
+      <div style="display:inline-flex; align-items:center; gap:10px; background:#1A3A35; border:1.5px solid #C98A1C; border-radius:6px; padding:8px 16px; margin-bottom:22px; width:fit-content; font-size:16.5px; color:#FFFDF8;">
+        <span style="color:#F5D08A; font-weight:800;">จัดทำโดย:</span>
+        <strong>ภก.นราวิชญ์ สมฤทธิ์</strong>
+        <span style="color:#C98A1C;">•</span>
+        <span>รพ.สต.บ้านแม่สาหลวง</span>
+      </div>
+      <div class="cover-grid">
+        <div class="cover-box">
+          <strong>1. หน้าบริการผู้ป่วย</strong>
+          <span>คีย์จ่ายยา, เช็กแพ้ยา/ยาตีกัน, พิมพ์ฉลากยา, ให้คำปรึกษา และงาน FP/EPI</span>
+        </div>
+        <div class="cover-box">
+          <strong>2. ระบบคลังยา 2 ระดับ</strong>
+          <span>ปุ่มรับยา/เบิกยาในคลังยาใน, โอนเข้าคลังยานอก, ยืม/คืน และรายงานประจำเดือน</span>
+        </div>
+        <div class="cover-box">
+          <strong>3. แก้ไขเมื่อคีย์ผิด</strong>
+          <span>วิธีแก้ใบรับ/ใบเบิก, ราคาผิด, จำนวนผิด และปรับยอดสต๊อกอย่างปลอดภัย</span>
+        </div>
+      </div>
+      <div class="shortcut-bar">
+        <span><span class="kbd">←</span> <span class="kbd">→</span> หรือ <span class="kbd">Space</span> เปลี่ยนสไลด์</span>
+        <span><span class="kbd">G</span> ดูสารบัญสไลด์</span>
+        <span><span class="kbd">พิมพ์ / PDF</span> บันทึกเป็นเอกสาร</span>
+      </div>
+      <div style="margin-top:14px; font-size:13.5px; color:#D6D0C4;">
+        * เอกสารเพื่อการฝึกอบรมภายใน ไม่ใช่คู่มืออย่างเป็นทางการจากผู้พัฒนา JHCIS (รายละเอียดข้อจำกัดความรับผิดชอบในหน้าสุดท้าย)
+      </div>
+    </section>
+
+    <!-- SLIDE 2: 2 CORE WORKSPACES -->
+    <section class="slide" data-title="2 หน้าหลักที่เภสัชกรต้องใช้ใน JHCIS">
+      <div class="slide-hdr">
+        <div class="slide-hdr-left"><span class="pill">ภาพรวม</span><h2>2 หน้าหลักที่เภสัชกรต้องใช้เป็นประจำใน JHCIS</h2></div>
+        <span class="slide-num-tag">02 / 13</span>
+      </div>
+      <div class="grid-2" style="flex:1;">
+        <div class="card" style="border-top: 6px solid var(--emerald);">
+          <h3>A. หน้าบริการผู้ป่วย (ห้องตรวจ / ห้องจ่ายยา)</h3>
+          <ul>
+            <li>หน้า <b>บันทึกจ่ายยาฯ</b> → คีย์จ่ายยา วิธีใช้ยา เช็กยอดคงเหลือ</li>
+            <li>แถบเตือนด้านบน → เช็กประวัติแพ้ยา &amp; กดปุ่ม <span class="ui-btn">กลุ่มการแพ้ยาฯ</span></li>
+            <li>ปุ่ม <span class="ui-btn">พิมพ์</span> / <span class="ui-btn">กำหนดขนาดฉลากยา</span> → ออกสติ๊กเกอร์ซองยา</li>
+            <li>ปุ่ม <b>บันทึกการให้คำปรึกษา</b> → ลงข้อมูลดูแลผู้ป่วยเรื้อรัง</li>
+            <li>หน้า <b>FP</b> (ยาคุม) &amp; หน้า <b>EPI</b> (วัคซีน) → คีย์แยกตามหมวด</li>
+          </ul>
+        </div>
+        <div class="card" style="border-top: 6px solid var(--teal);">
+          <h3>B. หน้าคลังยาและเวชภัณฑ์ (คลังใหญ่ &amp; ห้องจ่ายยา)</h3>
+          <ul>
+            <li>ปุ่ม <span class="ui-menu">ระบบคลังยาและเวชภัณฑ์ (คลังใน)</span> → รับของเข้าคลังใหญ่ &amp; เบิกเติมเข้าห้องจ่ายยา</li>
+            <li>ปุ่ม <span class="ui-menu">บันทึกรับยาคลังนอก</span> → รับตรงเข้าห้องจ่ายยา / ตรวจใบโอน</li>
+            <li>ปุ่ม <span class="ui-menu">บันทึกจ่ายยาฯ (ให้ยืมฯ-ใช้หนี้ยืมฯ..)</span> → จ่ายออกหน่วย / ให้ยืม</li>
+            <li>ปุ่ม <span class="ui-menu">รายงานการรับ - จ่ายยา - เวชภัณฑ์</span> → ออก <b>รบ.301</b> &amp; ใบเบิก</li>
+          </ul>
+        </div>
+      </div>
+      <div class="callout good">
+        <strong>หลักจำง่าย:</strong> เภสัชกรไม่ต้องตัดสต๊อกห้องจ่ายยาเองเวลาคนไข้มารับยา — แค่คีย์จ่ายยาใน <b>หน้าบริการผู้ป่วย</b> ระบบจะตัดยอดให้เองเมื่อออกรายงาน
+      </div>
+    </section>
+
+    <!-- SLIDE 3: DISPENSING 5 CLICKS -->
+    <section class="slide" data-title="หน้าบันทึกจ่ายยาผู้ป่วย: 5 ขั้นตอนคลิก">
+      <div class="slide-hdr">
+        <div class="slide-hdr-left"><span class="pill emerald">งานบริการผู้ป่วย</span><h2>หน้าบันทึกจ่ายยาผู้ป่วย: 5 ขั้นตอนคลิกหน้าจอ</h2></div>
+        <span class="slide-num-tag">03 / 13</span>
+      </div>
+      <div class="step-row-5">
+        <div class="step-box">
+          <div class="step-num">ขั้นที่ 1</div>
+          <strong>ดูสิทธิ &amp; แพ้ยา</strong>
+          <span>ตรวจแถบแจ้งเตือนแพ้ยาด้านบน และสิทธิการรักษาของคนไข้</span>
+        </div>
+        <div class="step-box">
+          <div class="step-num">ขั้นที่ 2</div>
+          <strong>เช็กประวัติเดิม</strong>
+          <span>ดูประวัติรับยา 5 ครั้งล่าสุด และประวัติจาก รพ.อื่น</span>
+        </div>
+        <div class="step-box">
+          <div class="step-num">ขั้นที่ 3</div>
+          <strong>เลือกยา &amp; วิธีใช้</strong>
+          <span><span class="ui-key">ดับเบิ้ลคลิ้ก</span> ช่องชื่อยา เพื่อค้นหาและใส่จำนวน</span>
+        </div>
+        <div class="step-box">
+          <div class="step-num">ขั้นที่ 4</div>
+          <strong>เช็กสต๊อก &amp; เตือน</strong>
+          <span>ดูช่อง <b>ยอดคงเหลือ</b> และอ่านหน้าต่างเตือนยาตีกัน</span>
+        </div>
+        <div class="step-box">
+          <div class="step-num">ขั้นที่ 5</div>
+          <strong>พิมพ์ฉลาก &amp; บันทึก</strong>
+          <span>กด <span class="ui-btn">พิมพ์</span> ฉลากยา → บันทึก → ปิดสิทธิ</span>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>ปุ่มลัดและทริคหน้าจ่ายยา</h3>
+          <ul>
+            <li><span class="ui-key">ดับเบิ้ลคลิ้ก</span> ช่อง <b>ชื่อยาฯ</b> → เปิดหน้าค้นหายา</li>
+            <li><span class="ui-key">คลิ้กขวา</span> ช่อง <b>วิธีใช้ยา</b> → เลือก/เพิ่ม/ลบ วิธีใช้มาตรฐาน</li>
+            <li>เลือก <b>ชุดยาสำเร็จรูป</b> → เลือกได้ว่าจะ <i>แทนที่ยาเดิม</i> หรือ <i>เพิ่มต่อท้าย</i></li>
+            <li>หากชุดยามีโรคระบาด → ระบบจะเตือนให้กดปุ่ม <span class="ui-btn">506</span> ในหน้าวินิจฉัยด้วย</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>ช่องสำคัญที่ต้องดูก่อนกดบันทึก</h3>
+          <ul>
+            <li><b>จำนวน:</b> ใส่เป็นหน่วยย่อยที่จ่ายจริง (เช่น 20 เม็ด, 1 ขวด)</li>
+            <li><b>ยอดคงเหลือ:</b> ถ้าขึ้นติดลบ แปลว่ายังไม่ได้เบิกยาเข้าคลังนอก</li>
+            <li><b>ขาย/หน่วย &amp; รวมเงิน:</b> ใช้สำหรับปิดสิทธิ / เก็บเงิน</li>
+            <li><b>ผู้บันทึก:</b> ตรวจสอบชื่อผู้สั่ง/จ่ายยาให้ตรงกับผู้ปฏิบัติงาน</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 4: SAFETY & NED -->
+    <section class="slide" data-title="จุดเช็กความปลอดภัยทางยา & เหตุผลยานอก บช.">
+      <div class="slide-hdr">
+        <div class="slide-hdr-left"><span class="pill emerald">ความปลอดภัยทางยา</span><h2>จุดเช็กความปลอดภัย &amp; การเลือกเหตุผลยานอก บช. ยาหลักฯ</h2></div>
+        <span class="slide-num-tag">04 / 13</span>
+      </div>
+      <div class="grid-2">
+        <div>
+          <div class="card">
+            <h3>หน้าต่างแจ้งเตือนอัตโนมัติ</h3>
+            <ul>
+              <li><b>ประวัติแพ้ยา:</b> โปรแกรมห้ามจ่ายยาตัวที่ระบุว่าแพ้</li>
+              <li><b>ยาตีกัน:</b> เตือน <i>ยาฯ ที่ไม่ควรจ่ายร่วมในคราวเดียวกัน</i></li>
+              <li><b>โรคห้ามใช้ยา:</b> เตือน <i>โรคและยาฯ ที่ไม่ควรวินิจฉัยและจ่ายร่วมกัน</i></li>
+              <li><b>ยาซ้ำซ้อน:</b> เตือนเมื่อสั่งยาซ้ำในใบสั่งยาเดียว</li>
+            </ul>
+          </div>
+          <div class="callout danger">
+            <strong>⚠️ ระวังจุดบอดของ "ชุดยาสำเร็จรูป"!</strong><br/>
+            โปรแกรมบล็อกเฉพาะ <b>ชื่อยาที่ระบุแพ้ตรงๆ</b> แต่ <b>ยาอื่นในกลุ่มเดียวกันยังบันทึกได้</b><br/>
+            👉 ต้องกดปุ่ม <span class="ui-btn red">กลุ่มการแพ้ยาฯ</span> ตรวจซ้ำด้วยตนเองทุกครั้ง
+          </div>
+        </div>
+        <div class="card">
+          <h3>ช่องเลือกเหตุผลยานอก บช. ยาหลักฯ (เมื่อจ่ายยานอก บช.)</h3>
+          <div class="ned-grid" style="margin-top:8px;">
+            <div class="ned-item"><span class="ned-code">EA</span>แพ้ยา / เกิดอาการไม่พึงประสงค์จากยาใน บช.</div>
+            <div class="ned-item"><span class="ned-code">EB</span>ใช้ยาใน บช. ครบมาตรฐานแล้วไม่ได้ผล</div>
+            <div class="ned-item"><span class="ned-code">EC</span>ไม่มียาใน บช. แต่จำเป็นต้องใช้ตามข้อบ่งชี้</div>
+            <div class="ned-item"><span class="ned-code">ED</span>ผู้ป่วยมีภาวะ/โรคที่ห้ามใช้ยาใน บช.</div>
+            <div class="ned-item"><span class="ned-code">EE</span>ยาใน บช. มีราคาแพงกว่า (ความคุ้มค่า)</div>
+            <div class="ned-item"><span class="ned-code">EF</span>ผู้ป่วยต้องการใช้เอง <b>(เบิกไม่ได้)</b></div>
+            <div class="ned-item" style="grid-column: span 2;"><span class="ned-code">PA</span>ยากลุ่มที่ต้องขออนุมัติก่อนใช้ (เช่น ยามะเร็ง / รูมาติก / สะเก็ดเงิน)</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 5: LABEL, COUNSELING, FP/EPI -->
+    <section class="slide" data-title="ฉลากยา, ให้คำปรึกษา & แยกหน้า FP / EPI">
+      <div class="slide-hdr">
+        <div class="slide-hdr-left"><span class="pill emerald">งานบริการผู้ป่วย</span><h2>พิมพ์ฉลากยา, ให้คำปรึกษา &amp; การแยกหน้าคีย์ FP / EPI</h2></div>
+        <span class="slide-num-tag">05 / 13</span>
+      </div>
+      <div class="grid-3" style="flex:1;">
+        <div class="card">
+          <h3>1. พิมพ์ฉลากยา</h3>
+          <ul>
+            <li>กด <span class="ui-btn">ดูก่อนพิมพ์</span> หรือ <span class="ui-btn primary">พิมพ์</span></li>
+            <li>หากข้อความเบี้ยว กด <span class="ui-btn">กำหนดขนาดฉลากยา</span></li>
+            <li>คลิ้กข้อความบนตัวอย่าง แล้วกดลูกศร <span class="ui-key">↑</span> <span class="ui-key">↓</span> <span class="ui-key">←</span> <span class="ui-key">→</span> เลื่อนตำแหน่ง</li>
+            <li>ตั้งขนาดกระดาษ (แนวตั้ง/แนวนอน) และขนาดตัวอักษรได้</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>2. บันทึกการให้คำปรึกษา</h3>
+          <ul>
+            <li>กดเปิดหน้า <b>บันทึกการให้คำปรึกษา</b></li>
+            <li>เลือก <b>เรื่องที่ให้คำปรึกษาฯ</b></li>
+            <li>พิมพ์รายละเอียดใน <b>บันทึกเพิ่มเติม</b> (เช่น สอนพ่นยา, ปรับยา DM/HT, ใช้ Warfarin)</li>
+            <li>กดบันทึกเก็บเป็นหลักฐานการบริบาลผู้ป่วย</li>
+          </ul>
+        </div>
+        <div class="card" style="border-top: 6px solid #D97706;">
+          <h3>3. แยกหน้าคีย์ FP &amp; EPI</h3>
+          <ul>
+            <li><b>ยาคุมกำเนิด / ถุงยาง / ชุดตรวจครรภ์:</b> คีย์ที่หน้า <b>วางแผนครอบครัว (FP)</b></li>
+            <li><b>วัคซีนทุกชนิด:</b> คีย์ที่หน้า <b>สร้างเสริมภูมิคุ้มกันโรค (EPI)</b></li>
+          </ul>
+          <div class="callout warn">
+            <strong>ห้ามคีย์วัคซีนหรือยาคุมในหน้าจ่ายยา OPD!</strong> เพราะโปรแกรมตั้งค่าให้ตัดสต๊อกและส่งออกรายงานจากหน้า FP / EPI เท่านั้น
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 6: TWO-TIER DIAGRAM -->
+    <section class="slide" data-title="แผนผังคลังยา 2 ระดับ (คลังใน vs คลังนอก)">
+      <div class="slide-hdr">
+        <div class="slide-hdr-left"><span class="pill">ระบบคลังยา</span><h2>เข้าใจคลังยา 2 ระดับใน 1 ภาพ: คลังใน → คลังนอก → ห้องจ่ายยา</h2></div>
+        <span class="slide-num-tag">06 / 13</span>
+      </div>
+
+      <div class="card" style="padding:14px 16px; margin-bottom:14px; background:#FFFDF8;">
+        <svg viewBox="0 0 1160 286" width="100%" height="260" xmlns="http://www.w3.org/2000/svg" style="font-family: var(--font);">
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#1C1917" />
+            </marker>
+          </defs>
+
+          <!-- COL 1: Supplier (x=10..185) -->
+          <rect x="14" y="34" width="172" height="92" rx="6" fill="#1C1917"/>
+          <rect x="10" y="30" width="172" height="92" rx="6" fill="#F5E6C4" stroke="#1C1917" stroke-width="2"/>
+          <text x="96" y="68" text-anchor="middle" font-size="15.5" font-weight="800" fill="#1C1917">รพ.แม่ข่าย / บริษัท</text>
+          <text x="96" y="94" text-anchor="middle" font-size="13" fill="#57534E">หรือนำเข้า SPD / Excel</text>
+
+          <!-- GAP 1: x=186..294 (108px wide) -->
+          <line x1="186" y1="76" x2="291" y2="76" stroke="#1C1917" stroke-width="2.5" marker-end="url(#arr)"/>
+          <rect x="195" y="42" width="88" height="24" rx="4" fill="#FFFDF8" stroke="#1C1917" stroke-width="1.2"/>
+          <text x="239" y="58" text-anchor="middle" font-size="12.5" font-weight="800" fill="#1C1917">รับเป็นกล่อง</text>
+
+          <!-- COL 2: Inner Repository (x=295..525) -->
+          <rect x="299" y="24" width="230" height="108" rx="6" fill="#1C1917"/>
+          <rect x="295" y="20" width="230" height="108" rx="6" fill="#26534C" stroke="#1C1917" stroke-width="2"/>
+          <text x="410" y="52" text-anchor="middle" font-size="17.5" font-weight="800" fill="#FFFDF8">คลังยาใน (คลังใหญ่)</text>
+          <text x="410" y="78" text-anchor="middle" font-size="13.5" fill="#F5E6C4">เก็บเป็นกล่อง / แพ็ค</text>
+          <text x="410" y="102" text-anchor="middle" font-size="13.5" fill="#E5E0D5">คุม Lot + วันหมดอายุ + ราคา</text>
+
+          <!-- GAP 2: x=529..675 (146px wide — generous clearance!) -->
+          <line x1="529" y1="76" x2="671" y2="76" stroke="#1C1917" stroke-width="3" marker-end="url(#arr)"/>
+          <rect x="536" y="34" width="130" height="32" rx="4" fill="#C98A1C" stroke="#1C1917" stroke-width="1.4"/>
+          <text x="601" y="55" text-anchor="middle" font-size="13" font-weight="800" fill="#1C1917">เบิก "เข้าคลังยานอก"</text>
+          <rect x="538" y="86" width="126" height="24" rx="4" fill="#FFFDF8" stroke="#1C1917" stroke-width="1.2"/>
+          <text x="601" y="102" text-anchor="middle" font-size="12" font-weight="700" fill="#26534C">แตกเป็นเม็ด/ขวดอัตโนมัติ</text>
+
+          <!-- COL 3: Outer Dispensary (x=675..905) -->
+          <rect x="679" y="24" width="230" height="108" rx="6" fill="#1C1917"/>
+          <rect x="675" y="20" width="230" height="108" rx="6" fill="#2E6F5E" stroke="#1C1917" stroke-width="2"/>
+          <text x="790" y="52" text-anchor="middle" font-size="17.5" font-weight="800" fill="#FFFDF8">คลังยานอก (ห้องจ่ายยา)</text>
+          <text x="790" y="78" text-anchor="middle" font-size="13.5" fill="#F5E6C4">เก็บเป็นเม็ด / ขวด</text>
+          <text x="790" y="102" text-anchor="middle" font-size="13.5" fill="#E5E0D5">ใช้ออกรายงาน รบ.301</text>
+
+          <!-- GAP 3: Clean orthogonal branches (no text crammed on short arrows) -->
+          <path d="M 909 56 L 961 56" fill="none" stroke="#1C1917" stroke-width="2.5" marker-end="url(#arr)"/>
+          <path d="M 909 98 L 936 98 L 936 168 L 961 168" fill="none" stroke="#1C1917" stroke-width="2.2" marker-end="url(#arr)"/>
+
+          <!-- COL 4 TOP: Patient Dispensing (x=965..1148) -->
+          <rect x="969" y="20" width="182" height="78" rx="6" fill="#1C1917"/>
+          <rect x="965" y="16" width="182" height="78" rx="6" fill="#E8F3EE" stroke="#1C1917" stroke-width="2"/>
+          <text x="1056" y="48" text-anchor="middle" font-size="15.5" font-weight="800" fill="#1A3A35">จ่ายให้คนไข้</text>
+          <text x="1056" y="72" text-anchor="middle" font-size="13" font-weight="700" fill="#26534C">ตัดสต๊อกอัตโนมัติ</text>
+
+          <!-- COL 4 BOTTOM: Other Out (x=965..1148) -->
+          <rect x="969" y="132" width="182" height="78" rx="6" fill="#1C1917"/>
+          <rect x="965" y="128" width="182" height="78" rx="6" fill="#FFFDF8" stroke="#1C1917" stroke-width="2"/>
+          <text x="1056" y="160" text-anchor="middle" font-size="15.5" font-weight="800" fill="#1C1917">จ่ายอื่น / ออกหน่วย</text>
+          <text x="1056" y="184" text-anchor="middle" font-size="13" fill="#57534E">เมนูบันทึกจ่ายยาฯ</text>
+
+          <!-- BOTTOM ROW (y=198..272 — 66px below top row, zero collision) -->
+          <line x1="410" y1="132" x2="410" y2="194" stroke="#1C1917" stroke-width="2.2" marker-end="url(#arr)"/>
+          <rect x="299" y="202" width="230" height="70" rx="6" fill="#1C1917"/>
+          <rect x="295" y="198" width="230" height="70" rx="6" fill="#FBF0D9" stroke="#1C1917" stroke-width="2"/>
+          <text x="410" y="227" text-anchor="middle" font-size="15" font-weight="800" fill="#71450B">สถานบริการอื่น (ยืม / คืน)</text>
+          <text x="410" y="250" text-anchor="middle" font-size="13" fill="#71450B">เบิกให้ยืม • รับคืนเข้าคลังใหญ่</text>
+
+          <line x1="790" y1="198" x2="790" y2="136" stroke="#1C1917" stroke-width="2.2" marker-end="url(#arr)"/>
+          <rect x="679" y="202" width="230" height="70" rx="6" fill="#1C1917"/>
+          <rect x="675" y="198" width="230" height="70" rx="6" fill="#E9EFEA" stroke="#1C1917" stroke-width="2"/>
+          <text x="790" y="227" text-anchor="middle" font-size="15" font-weight="800" fill="#1A3A35">รับตรงเข้าคลังนอก</text>
+          <text x="790" y="250" text-anchor="middle" font-size="13" fill="#26534C">รับปกติ • รับคืน • ยืมมา</text>
+        </svg>
+      </div>
+
+      <div class="callout info" style="margin-top:0;">
+        <strong>สิ่งที่ต้องจำ:</strong> รับของเข้า <b>คลังยาใน</b> อย่างเดียว ยอดจะยังไม่เข้าห้องจ่ายยา — ต้องกดเบิก <b>"เข้าคลังยานอก"</b> ก่อน จึงจะไปโผล่ในรายงาน <b>รบ.301</b> | <i>(หมายเหตุ: หัตถการ, ค่าบริการ, ค่าแล็บ ไม่นับเป็นสต๊อก)</i>
+      </div>
+    </section>
+
+    <!-- SLIDE 7: INNER REPO RECEIVE -->
+    <section class="slide" data-title="คลังยาใน (1): ปุ่ม รับยา-เวชภัณฑ์ฯ">
+      <div class="slide-hdr">
+        <div class="slide-hdr-left"><span class="pill">คลังยาใน (1/2)</span><h2>รับของเข้าคลังใหญ่: เมนู "รับยา-เวชภัณฑ์ฯ"</h2></div>
+        <span class="slide-num-tag">07 / 13</span>
+      </div>
+
+      <p style="margin:0 0 14px; font-size:16px;">
+        <strong>ทางเข้า:</strong> <span class="ui-menu">ระบบคลังยาและเวชภัณฑ์ (คลังใน)</span> → <span class="ui-menu">รายการ [คลังยาใน]</span> → <span class="ui-menu">บันทึกรับยาฯ...</span> → <span class="ui-menu">รับยา-เวชภัณฑ์ฯ</span>
+      </p>
+
+      <div class="step-row-4">
+        <div class="step-box">
+          <div class="step-num">ขั้นที่ 1</div>
+          <strong>กดปุ่มเพิ่มใบรับ</strong>
+          <span>คลิ้ก <span class="ui-btn primary">เพิ่มข้อมูลการรับยา</span><br/>(เลขที่ 1 = ยอดยกมาตั้งต้น, เลขที่ 2+ = คีย์ทีละตัว)</span>
+        </div>
+        <div class="step-box">
+          <div class="step-num">ขั้นที่ 2</div>
+          <strong>กรอกหัวใบรับ</strong>
+          <span>ใส่วันที่รับ, เลขที่ใบส่งของ, ผู้ขาย/รพ. และเลือก <b>ประเภทการรับ</b> (รับปกติ / รับคืน / ยืม)</span>
+        </div>
+        <div class="step-box">
+          <div class="step-num">ขั้นที่ 3</div>
+          <strong>กรอก 6 ช่องบังคับ</strong>
+          <span>ชื่อยา, <b>วันหมดอายุ</b>, จำนวนรับหน่วยใหญ่, หน่วยบรรจุ, ราคา/หน่วยใหญ่, <b>จำนวนหน่วยนับใน 1 กล่อง</b></span>
+        </div>
+        <div class="step-box">
+          <div class="step-num">ขั้นที่ 4</div>
+          <strong>บันทึก (หรือนำเข้าไฟล์)</strong>
+          <span>กด <span class="ui-btn green">บันทึก</span> หรือใช้ปุ่มนำเข้าไฟล์ <b>Excel / CSV / MDB / SPD</b></span>
+        </div>
+      </div>
+
+      <div class="callout warn">
+        <strong>2 ข้อห้ามตอนบันทึกใบรับคลังยาใน (มักเจอบ่อยเวลาบันทึกไม่ผ่าน):</strong><br/>
+        1. <b>ห้ามมีแถวว่างอยู่ด้านบนสุด</b> ของตารางรายการ (ถ้ามีให้ลบแถวว่างออกก่อน)<br/>
+        2. ยาตัวเดียวกันที่รับคนละ Lot ในใบรับเดียวกัน <b>ห้ามวันหมดอายุตรงกัน</b> (ถ้าวันหมดอายุตรงกันให้แยกใบรับ หรือรวมจำนวน)
+      </div>
+    </section>
+
+    <!-- SLIDE 8: INNER REPO WITHDRAW -->
+    <section class="slide" data-title="คลังยาใน (2): ปุ่ม เบิกยา-เวชภัณฑ์ฯ">
+      <div class="slide-hdr">
+        <div class="slide-hdr-left"><span class="pill">คลังยาใน (2/2)</span><h2>เบิกเติมห้องจ่ายยา: เมนู "เบิกยา-เวชภัณฑ์ฯ"</h2></div>
+        <span class="slide-num-tag">08 / 13</span>
+      </div>
+
+      <div class="step-row-5">
+        <div class="step-box">
+          <div class="step-num">ขั้นที่ 1</div>
+          <strong>กดเพิ่มใบเบิก</strong>
+          <span>คลิ้ก <span class="ui-btn primary">เพิ่มข้อมูลการเบิกยาฯ</span> (มุมบนซ้าย)</span>
+        </div>
+        <div class="step-box">
+          <div class="step-num">ขั้นที่ 2</div>
+          <strong>เลือกประเภท</strong>
+          <span>เลือก <span class="ui-menu">เข้าคลังยานอก</span><br/>(หรือ ให้ยืม / ใช้คืน)</span>
+        </div>
+        <div class="step-box">
+          <div class="step-num">ขั้นที่ 3</div>
+          <strong>ดึงรายการคงคลัง</strong>
+          <span>กดปุ่ม <span class="ui-btn">แสดงข้อมูลฯ</span> เพื่อโชว์ Lot ที่มีในคลัง</span>
+        </div>
+        <div class="step-box">
+          <div class="step-num">ขั้นที่ 4</div>
+          <strong>ใส่จำนวน &amp; ติ๊ก</strong>
+          <span>กรอก <b>จำนวนจ่าย</b> (กล่อง) และติ๊กถูกช่อง <b>เบิก</b></span>
+        </div>
+        <div class="step-box">
+          <div class="step-num">ขั้นที่ 5</div>
+          <strong>บันทึก &amp; พิมพ์</strong>
+          <span>กด <span class="ui-btn green">บันทึก</span> → พิมพ์ใบเบิก <b>บส.10</b></span>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="callout good" style="margin-top:0;">
+          <strong>หลังกดบันทึกแล้วเกิดอะไรขึ้น?</strong><br/>
+          • ระบบจะแตกหน่วย (กล่อง × จำนวนในกล่อง) ส่งไปเข้า <b>คลังยานอก</b> ให้อัตโนมัติทันที<br/>
+          • เปิดหน้า <b>แสดงรายการยาคงคลัง</b> แล้วกดปุ่ม <span class="ui-btn">Refresh ยา-เวชภัณฑ์คงคลัง</span> ทุกครั้งเพื่อให้ยอดหน้าจออัปเดต
+        </div>
+        <div class="callout danger" style="margin-top:0;">
+          <strong>⚠️ ระวัง: ใบเบิกที่บันทึกแล้วแก้ไม่ได้!</strong><br/>
+          • หากคีย์ผิดต้องกด <span class="ui-btn red">ลบ</span> ใบเบิกแล้วคีย์ใหม่<br/>
+          • ถ้าลบใบเบิก <b>เข้าคลังยานอก</b> ต้องเปิดหน้า <b>บันทึกรับยาคลังนอก</b> เช็กด้วยว่าใบรับโอนถูกลบออกหรือยัง (ถ้ายังค้างให้ลบทิ้ง ไม่งั้นยอดคลังนอกจะเบิ้ล)
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 9: OUTER STORE 3 BUTTONS -->
+    <section class="slide" data-title="คลังยานอก (ห้องจ่ายยา): 3 ปุ่มหลัก">
+      <div class="slide-hdr">
+        <div class="slide-hdr-left"><span class="pill emerald">คลังยานอก</span><h2>คลังยานอก (ห้องจ่ายยา): 3 จุดใช้งานหลักบนหน้าจอ</h2></div>
+        <span class="slide-num-tag">09 / 13</span>
+      </div>
+
+      <div class="grid-3" style="flex:1;">
+        <div class="card">
+          <h3>1. บันทึกรับยาคลังนอก</h3>
+          <p><span class="ui-menu">บันทึกรับยาคลังนอก(รับปกติ,ยืมฯ..)</span></p>
+          <ul>
+            <li>ใช้ลงรับยาที่ส่งตรงเข้าห้องจ่ายยา (ซื้อตรง / รับจาก รพ. / รับคืน / ยืมมา)</li>
+            <li>ใช้ตรวจดูรายการที่โอนมาจากคลังยาใน</li>
+            <li><b>ข้อห้าม:</b> ห้ามใส่วันที่ในอนาคต และห้ามใส่วันที่ก่อนวันเริ่มใช้ระบบคลังยา</li>
+          </ul>
+        </div>
+        <div class="card" style="border-top: 6px solid var(--emerald);">
+          <h3>2. จ่ายยาหน้าห้องตรวจ</h3>
+          <p><span class="ui-menu">OPD</span> / <span class="ui-menu">FP</span> / <span class="ui-menu">EPI</span></p>
+          <ul>
+            <li>ตัดสต๊อกให้อัตโนมัติเมื่อคีย์จ่ายให้คนไข้</li>
+            <li>ยา/วัสดุ/สมุนไพร → หน้าจ่ายยา OPD</li>
+            <li>ยาคุม/ถุงยาง/ตรวจครรภ์ → หน้า <b>FP</b></li>
+            <li>วัคซีน → หน้า <b>EPI</b></li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>3. บันทึกจ่ายยาฯ (ยืม/สาธารณะ)</h3>
+          <p><span class="ui-menu">บันทึกจ่ายยาฯ (ให้ยืมฯ-ใช้หนี้ยืมฯ..)</span></p>
+          <ul>
+            <li>ใช้บันทึกการนำยาออกจากห้องจ่ายยาที่ไม่ใช่การจ่ายคนไข้รายบุคคล:</li>
+            <li><b>1: ให้ยืมฯ</b> (สถานบริการอื่นมายืม)</li>
+            <li><b>2: ใช้หนี้คืนฯ</b></li>
+            <li><b>3: ใช้ในงานสาธารณะ</b> (ออกหน่วย / ตัดชำรุด)</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 10: REPORTS -->
+    <section class="slide" data-title="ปุ่มออกรายงานประจำเดือน (คลังใน vs คลังนอก)">
+      <div class="slide-hdr">
+        <div class="slide-hdr-left"><span class="pill">รายงาน</span><h2>ปุ่มออกรายงานประจำเดือน &amp; การเบิกซื้อ / เบิกวัคซีน</h2></div>
+        <span class="slide-num-tag">10 / 13</span>
+      </div>
+
+      <div class="grid-2" style="flex:1;">
+        <div class="card">
+          <h3>ฝั่งคลังยาใน (เมนูในหน้า คลังยาใน)</h3>
+          <table>
+            <thead><tr><th>ปุ่ม / เมนู</th><th>ใช้ทำอะไร</th></tr></thead>
+            <tbody>
+              <tr><td><b>รายงาน → ณ ปัจจุบัน</b></td><td>ดูปริมาณ &amp; มูลค่าคงคลังตอนนี้</td></tr>
+              <tr><td><b>รายงาน → ระบุช่วงเวลา</b></td><td>ดูรายงานรับเข้า, เบิกจ่าย, <b>ยาหมดอายุ</b>, สรุปรับ-จ่าย</td></tr>
+              <tr><td><b>ใบคุมคลัง (Stock Card)</b></td><td>ดูความเคลื่อนไหวยกมา/รับ/จ่าย/เหลือ รายตัว</td></tr>
+              <tr><td><b>รายการที่ต้องจัดซื้อ (เบิก)</b></td><td>คำนวณยอดใช้ย้อนหลัง 3 เดือน + Export Excel</td></tr>
+              <tr><td><b>ใบเบิกวัคซีน แบบ ว.3/1</b></td><td>กรอกช่องสีแดงให้ครบ + เช็กอัตราสูญเสียก่อนพิมพ์</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card">
+          <h3>ฝั่งคลังยานอก (ปุ่ม <i>รายงานการรับ - จ่ายยา - เวชภัณฑ์</i>)</h3>
+          <table>
+            <thead><tr><th>ตัวเลือกในหน้าจอ</th><th>ใช้ทำอะไร</th></tr></thead>
+            <tbody>
+              <tr><td><b>1: ทั้งหมด (รบ.301 สรุปรวม)</b></td><td>รายงานรับ-จ่าย-คงเหลือประจำเดือน (มาตรฐาน)</td></tr>
+              <tr><td><b>2: ยาหมดอายุ</b></td><td>เช็กยาหมดอายุ / ใกล้หมดอายุในห้องจ่ายยา</td></tr>
+              <tr><td><b>3: เฉพาะที่มีการรับ-จ่าย</b></td><td>ดูเฉพาะตัวที่ขยับในช่วงวันที่ที่เลือก</td></tr>
+              <tr><td><b>4: รายงานการจ่ายยาฯ</b></td><td>ดูยอดจ่ายรวม (เลือกช่วง <b>≤ 31 วัน</b> ได้ตารางรายวัน)</td></tr>
+              <tr><td><b>6: พิมพ์ใบเบิก</b></td><td>พิมพ์ใบเบิกเฉพาะตัวที่ติ๊ก "ทำใบเบิก" ไว้</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 11: HUMAN ERROR (4 TABS, UI-ONLY) -->
+    <section class="slide" data-title="แก้ไขเมื่อคีย์ผิด (Human Error Playbook)">
+      <div class="slide-hdr">
+        <div class="slide-hdr-left"><span class="pill amber">แก้ปัญหาหน้างาน</span><h2>แก้ไขเมื่อคีย์ผิด: ใบรับ-เบิก / ราคา / จำนวน / สต๊อกเพี้ยนนาน</h2></div>
+        <span class="slide-num-tag">11 / 13</span>
+      </div>
+
+      <div class="callout danger" style="margin-top:0; margin-bottom:12px;">
+        <strong>⚠️ ห้ามกดปุ่ม "กำหนดวันเริ่มใช้ระบบคลังยา:-&gt;" เพื่อแก้คีย์ผิด!</strong> เพราะจะล้างข้อมูลคลังยาในทั้งหมดและออกรายงานย้อนหลังไม่ได้
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" onclick="showTab(0)">1. คีย์ใบรับ / ใบเบิกผิด</button>
+        <button class="tab-btn" onclick="showTab(1)">2. คีย์ราคาผิดมานาน</button>
+        <button class="tab-btn" onclick="showTab(2)">3. คีย์จำนวน / ตัวคูณผิด</button>
+        <button class="tab-btn" onclick="showTab(3)">4. สต๊อกเพี้ยนสะสมนาน</button>
+      </div>
+
+      <div class="tab-panel active card">
+        <h3>แก้เฉพาะจุดเมื่อรู้ตัวทันที</h3>
+        <ul>
+          <li><b>ใบรับคลังยาใน / คลังนอก:</b> กดปุ่ม <span class="ui-btn">ค้นหา</span> เลือกใบรับเดิม → แก้ตัวเลข/ลบแถว → กด <span class="ui-btn green">บันทึก</span> <i>(ถ้าวันหมดอายุผิด ให้ลบแถวแล้วเพิ่มใหม่)</i></li>
+          <li><b>ใบเบิกคลังยาใน:</b> แก้ไม่ได้ → กด <span class="ui-btn red">ลบ</span> → เปิดเช็ก <b>บันทึกรับยาคลังนอก</b> ลบใบรับโอนที่ค้าง → คีย์ใหม่ → กด <span class="ui-btn">Refresh</span></li>
+          <li><b>จ่ายยาหน้าห้องตรวจ:</b> ถ้ายังไม่ปิดสิทธิ/เก็บเงิน ให้เปิด Visit นั้นขึ้นมาแก้จำนวนได้เลย</li>
+        </ul>
+      </div>
+
+      <div class="tab-panel card">
+        <h3>คีย์ราคาผิดต่อเนื่อง 2–3 เดือน (เช่น คีย์ 10 แทน 1 บาท)</h3>
+        <ul>
+          <li><b>หยุดปัญหาทันที:</b> เปิดเมนู <b>รหัสยา - เวชภัณฑ์</b> → แก้ราคาทุนและราคาขายให้ถูกต้อง (ห้ามแก้ตรงในฐานข้อมูลเอง)</li>
+          <li><b>ใบรับที่ยังไม่เบิก:</b> กดค้นหาแล้วแก้ราคาในหน้า <b>รับยา-เวชภัณฑ์ฯ</b> ได้เลย</li>
+          <li><b>รายการที่จ่ายคนไข้และปิดสิทธิ/เคลม สปสช. ไปแล้ว:</b> <b>ห้ามแก้ราคาขายย้อนหลังเอง</b> เพราะจะไม่ตรงกับยอดปิดสิทธิและใบเสร็จ — ให้แจ้งผู้ดูแลระบบ/การเงินช่วยปรับเฉพาะต้นทุนย้อนหลัง</li>
+        </ul>
+      </div>
+
+      <div class="tab-panel card">
+        <h3>คีย์จำนวน หรือจำนวนต่อกล่องผิด</h3>
+        <ul>
+          <li><b>ข่าวดี:</b> โปรแกรมคำนวณคงเหลือใหม่ให้เองทั้งหมด 👉 <b>ไม่ต้องตามไปแก้ Visit เก่าๆ ย้อนหลัง 2–3 เดือน!</b></li>
+          <li><b>ผิดที่ใบรับคลังนอก / คลังใน:</b> เปิดใบรับเดิมมาแก้จำนวนได้เลย แล้วกด <span class="ui-btn">Refresh</span></li>
+          <li><b>ผิดที่ "จำนวนหน่วยนับต่อ 1 กล่อง" และเบิกเข้าคลังนอกไปแล้ว:</b> ลบใบเบิก (+ เช็กลบใบรับโอนในคลังนอก) → แก้ตัวคูณในใบรับคลังใน → เบิกเข้าคลังนอกใหม่</li>
+        </ul>
+      </div>
+
+      <div class="tab-panel card">
+        <h3>สต๊อกเพี้ยนสะสมเป็นเวลานาน (ไม่ต้องไล่หาใบเก่า)</h3>
+        <div class="grid-2">
+          <div class="callout good" style="margin-top:0;">
+            <strong>วิธีที่ 1: ปรับยอดกลางปี (เพี้ยนไม่กี่ตัว)</strong><br/>
+            นับของจริงเทียบ รบ.301 แล้วลงรายการปรับยอด 1 ใบพร้อมหมายเหตุ:<br/>
+            • ระบบขาด/ติดลบ → ลงรับใน <b>บันทึกรับยาคลังนอก</b> (รับปกติ)<br/>
+            • ระบบเกินจริง → ลงตัดใน <b>บันทึกจ่ายยาฯ</b> (ใช้ในงานสาธารณะ)
+          </div>
+          <div class="callout warn" style="margin-top:0;">
+            <strong>วิธีที่ 2: เริ่มรอบใหม่ต้นปีงบประมาณ (เพี้ยนเกือบหมด)</strong><br/>
+            1) สำรองข้อมูล + Export รายงาน รบ.301 เก่าเก็บไว้ทั้งหมด<br/>
+            2) นับสต๊อกจริง 100% หลังปิดคลินิก<br/>
+            3) ตั้งวันเริ่มระบบใหม่ → กรอกยอดยกมาคลังนอก &amp; ใบรับ 1 คลังใน
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 12: QUIZ -->
+    <section class="slide" data-title="ทดสอบความเข้าใจ (3 ข้อ)">
+      <div class="slide-hdr">
+        <div class="slide-hdr-left"><span class="pill">Case Quiz</span><h2>ทดสอบความเข้าใจเภสัชกร (คลิกเลือกคำตอบ)</h2></div>
+        <span class="slide-num-tag">12 / 13</span>
+      </div>
+
+      <div class="quiz-card">
+        <div class="quiz-q">1. ลงรับยา Paracetamol เข้า "คลังยาใน" แล้ว แต่เปิดรายงาน รบ.301 ไม่มียอดรับเข้าเลย ต้องกดทำอะไรเพิ่ม?</div>
+        <div class="quiz-opts">
+          <button class="quiz-opt" onclick="answerQuiz(this, false, 'q1', 'ยังไม่ถูก: ปุ่ม Refresh แค่รีเฟรชหน้าจอคลังใน ไม่ได้ส่งยาไปห้องจ่ายยา')">ก. กดปุ่ม Refresh ในคลังยาใน</button>
+          <button class="quiz-opt" onclick="answerQuiz(this, true, 'q1', 'ถูกต้อง! ต้องไปที่ เบิกยา-เวชภัณฑ์ฯ แล้วเลือกประเภท เข้าคลังยานอก เพื่อโอนยอดเข้าห้องจ่ายยา')">ข. กดเบิกยา-เวชภัณฑ์ฯ → เลือก "เข้าคลังยานอก"</button>
+          <button class="quiz-opt" onclick="answerQuiz(this, false, 'q1', 'ยังไม่ถูก: ต้องคีย์เบิกเข้าคลังยานอก ไม่ต้องคีย์รับซ้ำเองในคลังนอก')">ค. ไปคีย์รับซ้ำอีกรอบในคลังยานอก</button>
+        </div>
+        <div class="quiz-fb" id="q1"></div>
+      </div>
+
+      <div class="quiz-card">
+        <div class="quiz-q">2. คีย์ใบเบิก "เข้าคลังยานอก" ผิดแล้วกดบันทึกไปแล้ว ต้องแก้ไขอย่างไร?</div>
+        <div class="quiz-opts">
+          <button class="quiz-opt" onclick="answerQuiz(this, false, 'q2', 'ไม่ได้: ใบเบิกคลังยาในที่บันทึกแล้วไม่สามารถแก้ไขผ่านหน้าค้นหาได้')">ก. กดค้นหาใบเบิกเดิมแล้วแก้ตัวเลขได้เลย</button>
+          <button class="quiz-opt" onclick="answerQuiz(this, true, 'q2', 'ถูกต้อง! กดลบใบเบิก แล้วเปิดเช็กหน้า บันทึกรับยาคลังนอก ว่าใบรับโอนถูกลบด้วยหรือยัง จากนั้นจึงคีย์ใหม่')">ข. กดลบใบเบิก → เช็กลบใบรับโอนในคลังนอก → คีย์ใหม่</button>
+          <button class="quiz-opt" onclick="answerQuiz(this, false, 'q2', 'อันตรายมาก! ห้ามกดตั้งวันเริ่มใช้ระบบคลังยาใหม่เพื่อแก้คีย์ผิด')">ค. กดกำหนดวันเริ่มใช้ระบบคลังยาใหม่</button>
+        </div>
+        <div class="quiz-fb" id="q2"></div>
+      </div>
+
+      <div class="quiz-card">
+        <div class="quiz-q">3. คนไข้มีประวัติแพ้ Amoxicillin เมื่อเลือกจ่าย "ชุดยาสำเร็จรูป" ที่มียากลุ่ม Penicillin ตัวอื่น ต้องระวังอะไร?</div>
+        <div class="quiz-opts">
+          <button class="quiz-opt" onclick="answerQuiz(this, false, 'q3', 'ระวัง! โปรแกรมบล็อกเฉพาะตัวที่ระบุแพ้ตรงๆ แต่ยาในกลุ่มเดียวกันยังบันทึกได้')">ก. ไม่ต้องกังวล โปรแกรมบล็อกยาในกลุ่มเดียวกันให้แล้ว</button>
+          <button class="quiz-opt" onclick="answerQuiz(this, true, 'q3', 'ถูกต้อง! ต้องกดปุ่ม กลุ่มการแพ้ยาฯ และตรวจซ้ำด้วยตนเองทุกครั้งเมื่อใช้ชุดยา')">ข. ต้องกดปุ่ม "กลุ่มการแพ้ยาฯ" ตรวจซ้ำ เพราะยาในกลุ่มเดียวกันยังบันทึกได้</button>
+          <button class="quiz-opt" onclick="answerQuiz(this, false, 'q3', 'ไม่จริง: ชุดยาสำเร็จรูปยังคงบันทึกยาตัวอื่นในชุดได้')">ค. โปรแกรมจะยกเลิกทั้งชุดยาไม่บันทึกเลย</button>
+        </div>
+        <div class="quiz-fb" id="q3"></div>
+      </div>
+    </section>
+
+    <!-- SLIDE 13: DISCLAIMER -->
+    <section class="slide" data-title="ข้อจำกัดความรับผิดชอบ & ผู้จัดทำ (Disclaimer)">
+      <div class="slide-hdr">
+        <div class="slide-hdr-left"><span class="pill amber">Disclaimer</span><h2>ข้อจำกัดความรับผิดชอบ &amp; ผู้จัดทำ</h2></div>
+        <span class="slide-num-tag">13 / 13</span>
+      </div>
+
+      <div class="grid-2" style="flex:1;">
+        <div class="card">
+          <h3>1. เพื่อการเรียนรู้และปฐมนิเทศเท่านั้น</h3>
+          <p>เอกสารนี้จัดทำขึ้นเป็นแนวทางปฏิบัติเบื้องต้นสำหรับเภสัชกรในการใช้งานหน้าจอ JHCIS ประจำ รพ.สต. <b>ไม่ใช่คู่มืออย่างเป็นทางการ</b> จากผู้พัฒนาโปรแกรม JHCIS หรือกระทรวงสาธารณสุข</p>
+        </div>
+        <div class="card">
+          <h3>2. ความแตกต่างตามเวอร์ชันและพื้นที่</h3>
+          <p>ชื่อปุ่ม เมนูย่อย และขั้นตอนการทำงานอาจแตกต่างกันไปตาม <b>เวอร์ชันของโปรแกรม JHCIS</b> รวมถึงนโยบายและแนวทางปฏิบัติของโรงพยาบาลแม่ข่าย (CUP) / สสจ. ในแต่ละพื้นที่</p>
+        </div>
+        <div class="card">
+          <h3>3. วิจารณญาณทางวิชาชีพเภสัชกรรม</h3>
+          <p>ระบบแจ้งเตือนบนหน้าจอ (แพ้ยา ยาตีกัน ยอดคงเหลือ) เป็นเพียง <b>เครื่องมือช่วยคัดกรองเบื้องต้น</b> เภสัชกรยังคงต้องตรวจสอบซ้ำและใช้วิจารณญาณตามมาตรฐานวิชาชีพก่อนส่งมอบยาทุกครั้ง</p>
+        </div>
+        <div class="card">
+          <h3>4. ความปลอดภัยของข้อมูลและการเงิน/เคลม</h3>
+          <p>ก่อนลบ แก้ไขรายการย้อนหลังจำนวนมาก หรือกดตั้งวันเริ่มใช้ระบบคลังยาใหม่ <b>ต้องสำรองข้อมูล</b> และประสานงานผู้ดูแลระบบ รวมถึงงานการเงิน/เคลม สปสช. ทุกครั้ง</p>
+        </div>
+      </div>
+
+      <div class="callout info" style="margin-top:14px;">
+        <div><strong>ผู้จัดทำ:</strong> ภก.นราวิชญ์ สมฤทธิ์ &nbsp;|&nbsp; <strong>หน่วยงาน:</strong> รพ.สต.บ้านแม่สาหลวง</div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="ctrl-bar">
+    <div class="ctrl-group">
+      <button class="ctrl-btn" id="btnPrev" onclick="go(-1)">← ก่อนหน้า</button>
+      <span class="ctrl-counter" id="counter">01 / 13</span>
+      <button class="ctrl-btn" id="btnNext" onclick="go(1)">ถัดไป →</button>
+    </div>
+    <div style="font-size:13.5px; color:#A8A29E;">ภก.นราวิชญ์ สมฤทธิ์ • รพ.สต.บ้านแม่สาหลวง</div>
+    <div class="ctrl-group">
+      <button class="ctrl-btn" onclick="toggleOverview()">สารบัญ (G)</button>
+      <button class="ctrl-btn" onclick="window.print()">พิมพ์ / PDF</button>
+    </div>
+  </footer>
+</div>
+
+<div class="overview-modal" id="overviewModal">
+  <div class="overview-hdr">
+    <h2 style="margin:0; font-size:22px;">สารบัญสไลด์ทั้งหมด (13 สไลด์)</h2>
+    <button class="ctrl-btn" onclick="toggleOverview()">ปิด (Esc)</button>
+  </div>
+  <div class="overview-grid" id="overviewGrid"></div>
+</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const total = slides.length;
+  let current = 0;
+
+  const counterEl = document.getElementById('counter');
+  const progressEl = document.getElementById('progressFill');
+  const btnPrev = document.getElementById('btnPrev');
+  const btnNext = document.getElementById('btnNext');
+  const modal = document.getElementById('overviewModal');
+  const grid = document.getElementById('overviewGrid');
+
+  function renderSlide(idx) {
+    current = Math.max(0, Math.min(total - 1, idx));
+    slides.forEach((s, i) => s.classList.toggle('active', i === current));
+    counterEl.textContent = `${String(current + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
+    progressEl.style.width = `${((current + 1) / total) * 100}%`;
+    btnPrev.disabled = current === 0;
+    btnNext.disabled = current === total - 1;
+    buildOverview();
+  }
+
+  function go(delta) { renderSlide(current + delta); }
+
+  function buildOverview() {
+    grid.innerHTML = '';
+    slides.forEach((s, i) => {
+      const div = document.createElement('div');
+      div.className = 'ov-item' + (i === current ? ' current' : '');
+      div.innerHTML = `<div class="ov-num">SLIDE ${String(i + 1).padStart(2, '0')}</div><div class="ov-title">${s.dataset.title || ''}</div>`;
+      div.onclick = () => { renderSlide(i); toggleOverview(false); };
+      grid.appendChild(div);
+    });
+  }
+
+  function toggleOverview(force) {
+    const open = typeof force === 'boolean' ? force : !modal.classList.contains('open');
+    modal.classList.toggle('open', open);
+    if (open) buildOverview();
+  }
+
+  function showTab(index) {
+    document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', i === index));
+    document.querySelectorAll('.tab-panel').forEach((p, i) => p.classList.toggle('active', i === index));
+  }
+
+  function answerQuiz(btn, isCorrect, fbId, msg) {
+    const parent = btn.closest('.quiz-card');
+    parent.querySelectorAll('.quiz-opt').forEach(o => o.classList.remove('correct', 'wrong'));
+    btn.classList.add(isCorrect ? 'correct' : 'wrong');
+    const fb = document.getElementById(fbId);
+    fb.textContent = msg;
+    fb.className = 'quiz-fb show ' + (isCorrect ? 'ok' : 'no');
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    if (e.key === 'Escape') { toggleOverview(false); return; }
+    if (e.key.toLowerCase() === 'g') { toggleOverview(); return; }
+    if (modal.classList.contains('open')) return;
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); go(1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(-1); }
+    else if (e.key === 'Home') { renderSlide(0); }
+    else if (e.key === 'End') { renderSlide(total - 1); }
+  });
+
+  renderSlide(0);
+</script>
+</body>
+</html>
